@@ -2,7 +2,7 @@
 """
 基于 AIsouler/MyClash 的 Script/mihomoScript.js 自动应用个人定制补丁。
 用法:
-  python3 patch_mihomo.py upstream/mihomoScript.js mihomoScript改.js
+  python3 patch_mihomo.py upstream/mihomoScript.js A佬改bettbox.js
 """
 
 import re
@@ -19,6 +19,7 @@ REMOVED_SERVICES = {
     "Crypto",
     "PayPal",
     "Patreon",
+    "EHentai",
 }
 
 # 分流策略组最终顺序（图一顺序 + 保留的开关启用项）
@@ -39,7 +40,6 @@ DESIRED_SERVICE_ORDER = [
     "Apple",
     "Steam",
     "Emby",
-    "EHentai",
     "AdBlock",
 ]
 
@@ -72,7 +72,6 @@ def apply_patch(text: str) -> str:
   Apple: true, // Apple服务
   Steam: true, // Steam游戏平台
   Emby: true, // Emby媒体服务
-  EHentai: true, // E-Hentai网站
   AdBlock: true, // 广告拦截
 
 """
@@ -282,24 +281,7 @@ def apply_patch(text: str) -> str:
     new_services_body = "".join(blocks[n] for n in ordered)
     text = text[:s_idx] + new_services_body + text[e_idx:]
 
-    # 5. 默认代理默认选中 自动选择（兼容新旧变量命名）
-    text, c1 = re.subn(
-        r"(    const defaultGroup = \{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)(\s*icon: `\$\{iconBaseUrl\}Proxy\.svg`,)",
-        r"\1      ...(autoSelectGroupEnabled && { 'default-selected': '自动选择' }),\n\2",
-        text,
-        count=1,
-    )
-    if c1 != 1:
-        raise RuntimeError("未找到极简模式 默认代理 锚点")
-
-    text, c2 = re.subn(
-        r"(  functionalGroups\.push\(\{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)(\s*icon: `\$\{iconBaseUrl\}Proxy\.svg`,)",
-        r"\1    ...(baseGroupNames.includes('自动选择') && { 'default-selected': '自动选择' }),\n\2",
-        text,
-        count=1,
-    )
-    if c2 != 1:
-        raise RuntimeError("未找到标准模式 默认代理 锚点")
+    # 5. 保留 A 佬原版的 默认代理 / 自动选择 / 手动选择 逻辑不做改动
 
     # 6. 去除非国内明文 DNS（兼容 foreignDns/foreignDNS 等大小写命名）
     text, d1 = re.subn(
