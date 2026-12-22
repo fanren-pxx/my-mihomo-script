@@ -1,0 +1,55 @@
+name: Sync AIsouler mihomoScript
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 每天 UTC 02:00（北京时间 10:00）自动同步
+  workflow_dispatch: # 也支持在 GitHub 页面手动点一次立即运行
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python & Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Download upstream mihomoScript.js
+        run: |
+          mkdir -p upstream
+          if ! curl -fsSL --retry 3 "https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/mihomoScript.js" -o upstream/mihomoScript.js; then
+            curl -fsSL --retry 3 "https://cdn.jsdelivr.net/gh/AIsouler/MyClash@main/Script/mihomoScript.js" -o upstream/mihomoScript.js
+          fi
+
+      - name: Apply personal patch
+        run: python3 patch_mihomo.py upstream/mihomoScript.js mihomoScript改.js
+
+      - name: Syntax check & full verification
+        run: |
+          node --check mihomoScript改.js
+          node verify_mihomo.js mihomoScript改.js
+
+      - name: Clean temporary upstream file
+        run: rm -rf upstream
+
+      - name: Commit updated script if changed
+        run: |
+          if git diff --quiet mihomoScript改.js && [ -z "$(git ls-files --others --exclude-standard mihomoScript改.js)" ]; then
+            echo "No changes detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mihomoScript改.js
+          git commit -m "chore: auto sync & patch mihomoScript.js ($(date -u +%Y-%m-%d))"
+          git push
