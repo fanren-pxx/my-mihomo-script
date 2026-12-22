@@ -93,19 +93,33 @@ def apply_patch(text: str) -> str:
         "ruleOptionsEnable.屏蔽代理QUIC流量",
     )
 
-    # 2. 调整地区/倍率/家宽策略组顺序
-    text = must_replace(
-        text,
-        "const allRegionDefinitions = [...regionDefinitions, ...rateRegionDefinitions, ...homeRegionDefinitions];",
-        """const allRegionDefinitions = [
+    # 2. 调整地区/倍率/家宽策略组顺序（兼容新版 allNodeGroupDefinitions 与旧版 allRegionDefinitions）
+    if "const allNodeGroupDefinitions = [...regionDefinitions, ...rateNodeGroupDefinitions, ...homeNodeGroupDefinitions];" in text:
+        text = must_replace(
+            text,
+            "const allNodeGroupDefinitions = [...regionDefinitions, ...rateNodeGroupDefinitions, ...homeNodeGroupDefinitions];",
+            """const allNodeGroupDefinitions = [
+  ...regionDefinitions.filter((r) => ['香港', '日本', '美国', '新加坡', '台湾'].includes(r.name)),
+  rateNodeGroupDefinitions.find((r) => r.name === highRateGroupName),
+  regionDefinitions.find((r) => r.name === '韩国'),
+  rateNodeGroupDefinitions.find((r) => r.name === lowRateGroupName),
+  ...homeNodeGroupDefinitions,
+];""",
+            "allNodeGroupDefinitions",
+        )
+    else:
+        text = must_replace(
+            text,
+            "const allRegionDefinitions = [...regionDefinitions, ...rateRegionDefinitions, ...homeRegionDefinitions];",
+            """const allRegionDefinitions = [
   ...regionDefinitions.filter((r) => ['香港', '日本', '美国', '新加坡', '台湾'].includes(r.name)),
   rateRegionDefinitions.find((r) => r.name === highRateRegionName),
   regionDefinitions.find((r) => r.name === '韩国'),
   rateRegionDefinitions.find((r) => r.name === lowRateRegionName),
   ...homeRegionDefinitions,
 ];""",
-        "allRegionDefinitions",
-    )
+            "allRegionDefinitions",
+        )
 
     # 3. 修改 Google/Meta 默认地区，拆分 AI -> Gemini/Manus/Grok/GPT/Claude
     text = must_replace(
@@ -268,53 +282,46 @@ def apply_patch(text: str) -> str:
     new_services_body = "".join(blocks[n] for n in ordered)
     text = text[:s_idx] + new_services_body + text[e_idx:]
 
-    # 5. 默认代理默认选中 自动选择（极简模式与标准模式）
-    text = must_replace(
+    # 5. 默认代理默认选中 自动选择（兼容新旧变量命名）
+    text, c1 = re.subn(
+        r"(    const defaultGroup = \{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)(\s*icon: `\$\{iconBaseUrl\}Proxy\.svg`,)",
+        r"\1      ...(autoSelectGroupEnabled && { 'default-selected': '自动选择' }),\n\2",
         text,
-        """    const defaultGroup = {
-      ...selectBaseOption,
-      name: '默认代理',
-      proxies: [...allProxiesNames, ...(autoSelectGroupEnabled ? ['自动选择'] : [])],
-      icon: `${iconBaseUrl}Proxy.svg`,
-    };""",
-        """    const defaultGroup = {
-      ...selectBaseOption,
-      name: '默认代理',
-      proxies: [...allProxiesNames, ...(autoSelectGroupEnabled ? ['自动选择'] : [])],
-      ...(autoSelectGroupEnabled && { 'default-selected': '自动选择' }),
-      icon: `${iconBaseUrl}Proxy.svg`,
-    };""",
-        "minimal 默认代理",
+        count=1,
     )
-    text = must_replace(
-        text,
-        """  functionalGroups.push({
-    ...selectBaseOption,
-    name: '默认代理',
-    proxies: [...groupNamesOfSelect, ...baseGroupNames, ...customGroupNames],
-    icon: `${iconBaseUrl}Proxy.svg`,
-  });""",
-        """  functionalGroups.push({
-    ...selectBaseOption,
-    name: '默认代理',
-    proxies: [...groupNamesOfSelect, ...baseGroupNames, ...customGroupNames],
-    ...(baseGroupNames.includes('自动选择') && { 'default-selected': '自动选择' }),
-    icon: `${iconBaseUrl}Proxy.svg`,
-  });""",
-        "standard 默认代理",
-    )
+    if c1 != 1:
+        raise RuntimeError("未找到极简模式 默认代理 锚点")
 
-    # 6. 去除非国内明文 DNS
-    text = must_replace(
+    text, c2 = re.subn(
+        r"(  functionalGroups\.push\(\{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)(\s*icon: `\$\{iconBaseUrl\}Proxy\.svg`,)",
+        r"\1    ...(baseGroupNames.includes('自动选择') && { 'default-selected': '自动选择' }),\n\2",
         text,
-        """const foreignDNS = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];
-const defaultDNS = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];
-const proxyServerDNS = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];""",
-        """const foreignDNS = ['https://1.1.1.1/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
-const defaultDNS = ['tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];
-const proxyServerDNS = ['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];""",
-        "DNS anchors",
+        count=1,
     )
+    if c2 != 1:
+        raise RuntimeError("未找到标准模式 默认代理 锚点")
+
+    # 6. 去除非国内明文 DNS（兼容 foreignDns/foreignDNS 等大小写命名）
+    text, d1 = re.subn(
+        r"(const foreign(?:Dns|DNS) = )\['1\.1\.1\.1#默认代理', 'https://dns\.google/dns-query#默认代理'\];",
+        r"\1['https://1.1.1.1/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];",
+        text,
+        count=1,
+    )
+    text, d2 = re.subn(
+        r"(const default(?:Dns|DNS) = )\['114\.114\.114\.114#DIRECT', 'tls://223\.5\.5\.5#DIRECT', 'https://1\.12\.12\.12/dns-query#DIRECT'\];",
+        r"\1['tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];",
+        text,
+        count=1,
+    )
+    text, d3 = re.subn(
+        r"(const proxyServer(?:Dns|DNS) = )\['114\.114\.114\.114#DIRECT', 'tls://223\.5\.5\.5#DIRECT', 'https://doh\.pub/dns-query#DIRECT'\];",
+        r"\1['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];",
+        text,
+        count=1,
+    )
+    if not (d1 == 1 and d2 == 1 and d3 == 1):
+        raise RuntimeError(f"DNS 锚点匹配失败: foreign={d1}, default={d2}, proxyServer={d3}")
 
     return text
 
