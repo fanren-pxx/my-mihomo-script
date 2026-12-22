@@ -32,24 +32,24 @@ jobs:
           fi
 
       - name: Apply personal patch
-        run: python3 patch_mihomo.py upstream/mihomoScript.js mihomoScript改.js
+        run: python3 patch_mihomo.py upstream/mihomoScript.js A佬改bettbox.js
 
       - name: Syntax check & full verification
         run: |
-          node --check mihomoScript改.js
-          node verify_mihomo.js mihomoScript改.js
+          node --check A佬改bettbox.js
+          node verify_mihomo.js A佬改bettbox.js
 
       - name: Clean temporary upstream file
         run: rm -rf upstream
 
       - name: Commit updated script if changed
         run: |
-          if git diff --quiet mihomoScript改.js && [ -z "$(git ls-files --others --exclude-standard mihomoScript改.js)" ]; then
+          if git diff --quiet A佬改bettbox.js && [ -z "$(git ls-files --others --exclude-standard A佬改bettbox.js)" ]; then
             echo "No changes detected."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mihomoScript改.js
+          git add A佬改bettbox.js
           git commit -m "chore: auto sync & patch mihomoScript.js ($(date -u +%Y-%m-%d))"
           git push
