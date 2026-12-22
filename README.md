@@ -1,8 +1,8 @@
 # mihomoScript 自动同步仓库
 
-每天 UTC 02:00（北京时间 10:00）自动从 `AIsouler/MyClash` 拉取最新 `Script/mihomoScript.js`，执行 `patch_mihomo.py` 打上个人习惯补丁，并通过 `node --check` + `verify_mihomo.js` 校验后自动提交生成 `mihomoScript改.js`。
+每天 UTC 02:00（北京时间 10:00）自动从 `AIsouler/MyClash` 拉取最新 `Script/mihomoScript.js`，执行 `patch_mihomo.py` 打上个人习惯补丁，并通过 `node --check` + `verify_mihomo.js` 校验后自动提交生成 `A佬改bettbox.js`。
 
-> 若某天 A 佬大改源码导致补丁对不上，Action 会直接报错停下并给你发邮件，**不会覆盖仓库里上一版可用的 `mihomoScript改.js`**。
+> 若某天 A 佬大改源码导致补丁对不上，Action 会直接报错停下并给你发邮件，**不会覆盖仓库里上一版可用的 `A佬改bettbox.js`**。
 
 ## 3 步部署
 
@@ -15,7 +15,7 @@
 跑完一次后，直接把下面链接填进 Bettbox 的覆写脚本 URL（替换 `<你的GitHub用户名>` 和 `<仓库名>`）：
 
 ```text
-https://cdn.jsdelivr.net/gh/<你的GitHub用户名>/<仓库名>@main/mihomoScript改.js
+https://cdn.jsdelivr.net/gh/<你的GitHub用户名>/<仓库名>@main/A佬改bettbox.js
 ```
 
 ## 以后想改习惯怎么办
