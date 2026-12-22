@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 
-const target = process.argv[2] || 'mihomoScript改.js';
+const target = process.argv[2] || 'A佬改bettbox.js';
 const code = fs.readFileSync(target, 'utf8');
 const ctx = vm.createContext({ console });
 vm.runInContext(code, ctx);
@@ -12,7 +12,7 @@ const { Compatible_With_Bettbox, ruleOptionsEnable, main } = vm.runInContext(
   ctx
 );
 
-const removed = ['Twitter', 'Reddit', 'Line', 'Netflix', 'PikPak', 'Spotify', 'Crypto', 'PayPal', 'Patreon', 'AI'];
+const removed = ['Twitter', 'Reddit', 'Line', 'Netflix', 'PikPak', 'Spotify', 'Crypto', 'PayPal', 'Patreon', 'EHentai', '负载均衡', 'AI'];
 const pgo = Compatible_With_Bettbox.policyGroupOptions;
 
 assert.strictEqual(Compatible_With_Bettbox.ruleOptionsEnable, true, 'Compatible_With_Bettbox.ruleOptionsEnable must be true');
@@ -46,7 +46,7 @@ const pgNames = new Set(Object.keys(groups));
 const builtins = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS']);
 
 assert(pgNames.has('韩国') && pgNames.has('韩国-自动选择'), '韩国 groups missing');
-assert.strictEqual(groups['默认代理']['default-selected'], '自动选择');
+assert.strictEqual(groups['默认代理']['default-selected'], undefined, '默认代理应保持 A 佬原版未强制覆盖');
 assert.strictEqual(groups['Google']['default-selected'], '日本');
 assert.strictEqual(groups['Gemini']['default-selected'], '日本');
 assert.strictEqual(groups['Meta']['default-selected'], '美国');
@@ -54,6 +54,13 @@ assert.strictEqual(groups['Manus']['default-selected'], '美国');
 assert.strictEqual(groups['Grok']['default-selected'], '美国');
 assert.strictEqual(groups['GPT']['default-selected'], '美国');
 assert.strictEqual(groups['Claude']['default-selected'], '美国');
+for (const aiName of ['Gemini', 'Manus', 'Grok', 'GPT', 'Claude']) {
+  const gp = groups[aiName].proxies;
+  for (const mustHave of ['默认代理', '手动选择', '自动选择', '香港', '日本', '美国', '新加坡', '台湾', '韩国']) {
+    assert(gp.includes(mustHave), `${aiName} 缺少同款选项: ${mustHave}`);
+  }
+}
+
 
 assert.strictEqual(
   JSON.stringify(out.dns['nameserver']),
