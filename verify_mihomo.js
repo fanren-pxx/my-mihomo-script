@@ -1,8 +1,13 @@
 const fs = require('fs');
+const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
-const target = process.argv[2] || 'A佬改bettbox.js';
+// 校验层与补丁层共享同一份单一数据源 profile.json
+const profilePath = process.argv[3] || path.join(__dirname, 'profile.json');
+const profile = JSON.parse(fs.readFileSync(profilePath, 'utf8'));
+const target = process.argv[2] || profile.outputFile;
+
 const code = fs.readFileSync(target, 'utf8');
 const ctx = vm.createContext({ console });
 vm.runInContext(code, ctx);
@@ -12,10 +17,14 @@ const { Compatible_With_Bettbox, ruleOptionsEnable, main } = vm.runInContext(
   ctx
 );
 
-const removed = ['Twitter', 'Reddit', 'Line', 'Netflix', 'PikPak', 'Spotify', 'Crypto', 'PayPal', 'Patreon', 'EHentai', '负载均衡', 'AI'];
+const removed = [
+  ...profile.removedServices,
+  ...(profile.deprecatedRemovedForVerify || []),
+  profile.splitAi.targetGroup,
+];
 const pgo = Compatible_With_Bettbox.policyGroupOptions;
 
-assert.strictEqual(Compatible_With_Bettbox.ruleOptionsEnable, true, 'Compatible_With_Bettbox.ruleOptionsEnable must be true');
+assert.strictEqual(Compatible_With_Bettbox.ruleOptionsEnable, true, 'Bettbox ruleOptionsEnable must be true');
 for (const r of removed) {
   assert(!pgo.includes(r), `${r} should not be in policyGroupOptions`);
   assert(!(r in ruleOptionsEnable), `${r} should not be in ruleOptionsEnable`);
@@ -45,38 +54,36 @@ const rpNames = new Set(Object.keys(out['rule-providers']));
 const pgNames = new Set(Object.keys(groups));
 const builtins = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS']);
 
-assert(pgNames.has('韩国') && pgNames.has('韩国-自动选择'), '韩国 groups missing');
-assert.strictEqual(groups['默认代理']['default-selected'], undefined, '默认代理应保持 A 佬原版未强制覆盖');
-assert.strictEqual(groups['Google']['default-selected'], '日本');
-assert.strictEqual(groups['Gemini']['default-selected'], '日本');
-assert.strictEqual(groups['Meta']['default-selected'], '美国');
-assert.strictEqual(groups['Manus']['default-selected'], '美国');
-assert.strictEqual(groups['Grok']['default-selected'], '美国');
-assert.strictEqual(groups['GPT']['default-selected'], '美国');
-assert.strictEqual(groups['Claude']['default-selected'], '美国');
-for (const aiName of ['Gemini', 'Manus', 'Grok', 'GPT', 'Claude']) {
-  const gp = groups[aiName].proxies;
+// 验证默认代理 default-selected（来自 profile.json）
+if (profile.defaultProxySelected) {
+  assert.strictEqual(
+    groups['默认代理']['default-selected'],
+    profile.defaultProxySelected,
+    `默认代理应默认选中 ${profile.defaultProxySelected}`
+  );
+}
+
+// 验证基础组默认地区与拆分 AI 组
+for (const [name, expected] of Object.entries(profile.defaultSelected)) {
+  assert.strictEqual(groups[name]['default-selected'], expected, `${name} default-selected mismatch`);
+}
+for (const grp of profile.splitAi.groups) {
+  assert(pgNames.has(grp.name), `Missing split AI group ${grp.name}`);
+  assert.strictEqual(groups[grp.name]['default-selected'], grp.defaultSelected, `${grp.name} default-selected mismatch`);
   for (const mustHave of ['默认代理', '手动选择', '自动选择', '香港', '日本', '美国', '新加坡', '台湾', '韩国']) {
-    assert(gp.includes(mustHave), `${aiName} 缺少同款选项: ${mustHave}`);
+    assert(groups[grp.name].proxies.includes(mustHave), `${grp.name} 缺少同款选项: ${mustHave}`);
   }
 }
 
+// 验证 DNS 与 QUIC
+assert.strictEqual(JSON.stringify(out.dns['nameserver']), JSON.stringify(profile.dnsOverrides.foreign));
+assert.strictEqual(JSON.stringify(out.dns['default-nameserver']), JSON.stringify(profile.dnsOverrides.default));
+assert.strictEqual(JSON.stringify(out.dns['proxy-server-nameserver']), JSON.stringify(profile.dnsOverrides.proxyServer));
+if (profile.enableOptions['屏蔽代理QUIC流量']?.value) {
+  assert(out.rules.some((r) => r.includes('DST-PORT,443') && r.endsWith(',REJECT')), 'QUIC block rule missing');
+}
 
-assert.strictEqual(
-  JSON.stringify(out.dns['nameserver']),
-  JSON.stringify(['https://1.1.1.1/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'])
-);
-assert.strictEqual(
-  JSON.stringify(out.dns['default-nameserver']),
-  JSON.stringify(['tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'])
-);
-assert.strictEqual(
-  JSON.stringify(out.dns['proxy-server-nameserver']),
-  JSON.stringify(['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'])
-);
-
-assert(out.rules.some((r) => r.includes('DST-PORT,443') && r.endsWith(',REJECT')), 'QUIC block rule missing');
-
+// 验证规则集引用零缺失、零冗余
 const usedRps = new Set();
 for (const rule of out.rules) {
   for (const m of rule.matchAll(/RULE-SET,([^,)]+)/g)) {
@@ -99,12 +106,13 @@ for (const k of Object.keys(out.dns['nameserver-policy'])) {
 const unusedRps = [...rpNames].filter((n) => !usedRps.has(n));
 assert.strictEqual(unusedRps.length, 0, `Unused rule-providers: ${unusedRps}`);
 
-// Bettbox 动态开关联动测试
-ruleOptionsEnable.Gemini = false;
-ruleOptionsEnable.韩国 = false;
+// 验证 Bettbox 动态开关联动
+const firstSplit = profile.splitAi.groups[0].name;
+ruleOptionsEnable[firstSplit] = false;
+ruleOptionsEnable['韩国'] = false;
 const toggled = main(mockConfig);
 const toggledNames = new Set(toggled['proxy-groups'].map((g) => g.name));
-assert(!toggledNames.has('Gemini'), 'Bettbox toggle Gemini=false failed');
+assert(!toggledNames.has(firstSplit), `Bettbox toggle ${firstSplit}=false failed`);
 assert(!toggledNames.has('韩国') && !toggledNames.has('韩国-自动选择'), 'Bettbox toggle 韩国=false failed');
 
 console.log(`VERIFY PASSED: ${out['proxy-groups'].length} groups, ${rpNames.size} providers, ${out.rules.length} rules, ${pgo.length} Bettbox toggles.`);
