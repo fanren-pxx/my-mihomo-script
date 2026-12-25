@@ -1,0 +1,177 @@
+{
+  "outputFile": "A佬改bettbox.js",
+  "upstreamUrls": [
+    "https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/mihomoScript.js",
+    "https://cdn.jsdelivr.net/gh/AIsouler/MyClash@main/Script/mihomoScript.js"
+  ],
+  "enableOptions": {
+    "韩国": {
+      "value": true,
+      "comment": "韩国地区策略组"
+    },
+    "屏蔽代理QUIC流量": {
+      "value": true,
+      "comment": "是否屏蔽非国内目标的 QUIC 流量"
+    }
+  },
+  "removedServices": [
+    "Twitter",
+    "Reddit",
+    "Line",
+    "Netflix",
+    "PikPak",
+    "Spotify",
+    "Crypto",
+    "PayPal",
+    "Patreon",
+    "EHentai"
+  ],
+  "deprecatedRemovedForVerify": [
+    "负载均衡"
+  ],
+  "desiredServiceOrder": [
+    "YouTube",
+    "Google",
+    "Telegram",
+    "GitHub",
+    "TikTok",
+    "Meta",
+    "Gemini",
+    "Grok",
+    "Claude",
+    "GPT",
+    "Manus",
+    "FCM",
+    "Microsoft",
+    "Apple",
+    "Steam",
+    "Emby",
+    "AdBlock"
+  ],
+  "regionOrderBeforeHighRate": [
+    "香港",
+    "日本",
+    "美国",
+    "新加坡",
+    "台湾"
+  ],
+  "regionAfterHighRate": "韩国",
+  "defaultSelected": {
+    "Google": "日本",
+    "Meta": "美国"
+  },
+  "splitAi": {
+    "targetGroup": "AI",
+    "groups": [
+      {
+        "name": "Gemini",
+        "comment": "Google Gemini服务",
+        "defaultSelected": "日本",
+        "icon": "https://fastly.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Gemini.svg",
+        "providers": {
+          "google-gemini": {
+            "kind": "domain",
+            "path": "geosite/google-gemini.mrs",
+            "local": "./ruleset/google-gemini.mrs",
+            "bundle": "geo/geosite/google-gemini.mrs"
+          }
+        },
+        "rules": [
+          "RULE-SET,google-gemini,Gemini"
+        ]
+      },
+      {
+        "name": "Manus",
+        "comment": "Manus AI服务",
+        "defaultSelected": "美国",
+        "icon": "https://fastly.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Manus.svg",
+        "providers": {
+          "manus": {
+            "kind": "domain",
+            "path": "geosite/manus.mrs",
+            "local": "./ruleset/manus.mrs",
+            "bundle": "geo/geosite/manus.mrs"
+          }
+        },
+        "rules": [
+          "RULE-SET,manus,Manus"
+        ]
+      },
+      {
+        "name": "Grok",
+        "comment": "xAI Grok服务",
+        "defaultSelected": "美国",
+        "icon": "https://fastly.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Grok.svg",
+        "providers": {
+          "xai": {
+            "kind": "domain",
+            "path": "geosite/xai.mrs",
+            "local": "./ruleset/xai.mrs",
+            "bundle": "geo/geosite/xai.mrs"
+          }
+        },
+        "rules": [
+          "RULE-SET,xai,Grok"
+        ]
+      },
+      {
+        "name": "GPT",
+        "comment": "OpenAI GPT服务",
+        "defaultSelected": "美国",
+        "iconExpr": "`${iconBaseUrl}OpenAI.svg`",
+        "providers": {
+          "openai": {
+            "kind": "domain",
+            "path": "geosite/openai.mrs",
+            "local": "./ruleset/openai.mrs",
+            "bundle": "geo/geosite/openai.mrs"
+          },
+          "openai_ip": {
+            "kind": "ipcidr",
+            "path": "geoip/openai.mrs",
+            "local": "./ruleset/openai_ip.mrs",
+            "bundle": "geo/geoip/openai.mrs"
+          }
+        },
+        "rules": [
+          "RULE-SET,openai,GPT"
+        ],
+        "ipRules": [
+          "RULE-SET,openai_ip,GPT"
+        ]
+      },
+      {
+        "name": "Claude",
+        "comment": "Anthropic Claude服务",
+        "defaultSelected": "美国",
+        "icon": "https://fastly.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Claude.svg",
+        "providers": {
+          "anthropic": {
+            "kind": "domain",
+            "path": "geosite/anthropic.mrs",
+            "local": "./ruleset/anthropic.mrs",
+            "bundle": "geo/geosite/anthropic.mrs"
+          }
+        },
+        "rules": [
+          "RULE-SET,anthropic,Claude"
+        ]
+      }
+    ]
+  },
+  "dnsOverrides": {
+    "foreign": [
+      "https://1.1.1.1/dns-query#默认代理",
+      "https://dns.google/dns-query#默认代理"
+    ],
+    "default": [
+      "tls://223.5.5.5#DIRECT",
+      "https://1.12.12.12/dns-query#DIRECT"
+    ],
+    "proxyServer": [
+      "tls://223.5.5.5#DIRECT",
+      "https://doh.pub/dns-query#DIRECT"
+    ]
+  },
+  "defaultProxySelected": "自动选择"
+}
