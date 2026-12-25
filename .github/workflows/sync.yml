@@ -2,8 +2,8 @@ name: Sync AIsouler mihomoScript
 
 on:
   schedule:
-    - cron: '0 2 * * *' # 每天 UTC 02:00（北京时间 10:00）自动同步
-  workflow_dispatch: # 也支持在 GitHub 页面手动点一次立即运行
+    - cron: '0 2 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,32 +24,45 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Read profile metadata
+        id: meta
+        run: |
+          python3 - << 'EOF'
+          import json, os
+          p = json.loads(open("profile.json", encoding="utf-8").read())
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"output_file={p['outputFile']}\n")
+              out.write(f"url1={p['upstreamUrls'][0]}\n")
+              out.write(f"url2={p['upstreamUrls'][1]}\n")
+          EOF
+
       - name: Download upstream mihomoScript.js
         run: |
           mkdir -p upstream
-          if ! curl -fsSL --retry 3 "https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/mihomoScript.js" -o upstream/mihomoScript.js; then
-            curl -fsSL --retry 3 "https://cdn.jsdelivr.net/gh/AIsouler/MyClash@main/Script/mihomoScript.js" -o upstream/mihomoScript.js
+          if ! curl -fsSL --retry 3 "${{ steps.meta.outputs.url1 }}" -o upstream/mihomoScript.js; then
+            curl -fsSL --retry 3 "${{ steps.meta.outputs.url2 }}" -o upstream/mihomoScript.js
           fi
 
       - name: Apply personal patch
-        run: python3 patch_mihomo.py upstream/mihomoScript.js A佬改bettbox.js
+        run: python3 patch_mihomo.py upstream/mihomoScript.js "${{ steps.meta.outputs.output_file }}" profile.json
 
       - name: Syntax check & full verification
         run: |
-          node --check A佬改bettbox.js
-          node verify_mihomo.js A佬改bettbox.js
+          node --check "${{ steps.meta.outputs.output_file }}"
+          node verify_mihomo.js "${{ steps.meta.outputs.output_file }}" profile.json
 
       - name: Clean temporary upstream file
         run: rm -rf upstream
 
       - name: Commit updated script if changed
         run: |
-          if git diff --quiet A佬改bettbox.js && [ -z "$(git ls-files --others --exclude-standard A佬改bettbox.js)" ]; then
+          TARGET="${{ steps.meta.outputs.output_file }}"
+          if git diff --quiet "$TARGET" && [ -z "$(git ls-files --others --exclude-standard "$TARGET")" ]; then
             echo "No changes detected."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add A佬改bettbox.js
+          git add "$TARGET"
           git commit -m "chore: auto sync & patch mihomoScript.js ($(date -u +%Y-%m-%d))"
           git push
