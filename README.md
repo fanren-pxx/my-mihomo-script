@@ -1,23 +1,22 @@
-# mihomoScript 自动同步仓库
+# A佬改bettbox（自动同步 & 分层解耦版）
 
-每天 UTC 02:00（北京时间 10:00）自动从 `AIsouler/MyClash` 拉取最新 `Script/mihomoScript.js`，执行 `patch_mihomo.py` 打上个人习惯补丁，并通过 `node --check` + `verify_mihomo.js` 校验后自动提交生成 `A佬改bettbox.js`。
+每天 UTC 02:00（北京时间 10:00）自动从 `AIsouler/MyClash` 拉取最新 `Script/mihomoScript.js`，按 `profile.json` 中的个人习惯自动打补丁，通过 `node --check` 与 `verify_mihomo.js` 校验后自动提交生成 `A佬改bettbox.js`。
 
-> 若某天 A 佬大改源码导致补丁对不上，Action 会直接报错停下并给你发邮件，**不会覆盖仓库里上一版可用的 `A佬改bettbox.js`**。
+> 若上游大改源码导致锚点不匹配或校验未通过，工作流会直接报错中止，**保留上一版可用的 `A佬改bettbox.js`** 不会被覆盖。
 
-## 3 步部署
-
-1. 在 GitHub 新建一个 **Public** 仓库（例如 `my-mihomo-script`）。
-2. 把本压缩包解压后的全部文件上传到仓库根目录（**包含隐藏文件夹 `.github/workflows/sync.yml`**）。
-3. 打开仓库的 **Settings → Actions → General → Workflow permissions**，选择 **Read and write permissions** 并保存；然后进入 **Actions → Sync AIsouler mihomoScript → Run workflow** 手动跑第一次。
-
-## Bettbox 订阅链接
-
-跑完一次后，直接把下面链接填进 Bettbox 的覆写脚本 URL（替换 `<你的GitHub用户名>` 和 `<仓库名>`）：
+## Bettbox 直接导入链接（已填好，直接复制）
 
 ```text
-https://cdn.jsdelivr.net/gh/<你的GitHub用户名>/<仓库名>@main/A佬改bettbox.js
+https://cdn.jsdelivr.net/gh/fanren-pxx/my-mihomo-script@main/A佬改bettbox.js
 ```
 
-## 以后想改习惯怎么办
+## 项目分层结构
 
-只需编辑仓库里的 `patch_mihomo.py`（如调整 `DESIRED_SERVICE_ORDER` 或 `REMOVED_SERVICES`），再手动点一次 **Run workflow** 即可。
+- **配置层**：`profile.json`（单一数据源：个人习惯、删除组、排序、默认选中项、加密 DNS、上游地址与输出文件名）
+- **上游适配层**：`adapters/upstream_aisouler.py`（仅封装 A 佬源码锚点与新旧变量名兼容）
+- **引擎与校验层**：`patch_mihomo.py`、`verify_mihomo.js`（均动态读取同一份 `profile.json`）
+- **编排层**：`.github/workflows/sync.yml`（零硬编码定时同步与校验工作流）
+
+## 以后想改习惯
+
+只需编辑 `profile.json`，再到 **Actions → Sync AIsouler mihomoScript → Run workflow** 手动运行一次即可生效。
