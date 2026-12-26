@@ -64,7 +64,7 @@ def parse_service_blocks(services_body: str) -> dict[str, str]:
 
 
 def replace_rule_options(text: str, profile: dict) -> str:
-    pattern = re.compile(r"(  // 以下为分流策略配置\n)(.*?)(  // 地区策略组\n)", re.S)
+    pattern = re.compile(r"(  // 以下为分流策略配置\n)(.*?)(  // (?:节点|地区)策略组\n)", re.S)
     m = pattern.search(text)
     if not m:
         raise RuntimeError("未找到 ruleOptionsEnable 分流策略配置区块")
@@ -94,7 +94,48 @@ def replace_rule_options(text: str, profile: dict) -> str:
     return text
 
 
+def _reorder_node_group_array(text: str, profile: dict) -> str | None:
+    m = re.search(r"(const nodeGroupDefinitions = \[\n)(.*?)(\n\];)", text, re.S)
+    if not m:
+        return None
+    body = m.group(2)
+    blocks = []
+    pos = 0
+    while pos < len(body):
+        ms = re.search(r"^  \{\n", body[pos:], re.M)
+        if not ms:
+            break
+        b_start = pos + ms.start()
+        me = re.search(r"^  \},", body[b_start:], re.M)
+        if not me:
+            raise RuntimeError("nodeGroupDefinitions 对象块未正确闭合")
+        b_end = b_start + me.end()
+        chunk = body[b_start:b_end]
+        nm = re.search(r"name:\s*(?:'([^']+)'|(\w+))", chunk)
+        if not nm:
+            raise RuntimeError("nodeGroupDefinitions 对象块缺少 name 字段")
+        key = nm.group(1) or nm.group(2)
+        blocks.append((key, chunk))
+        pos = b_end
+
+    order = [
+        *profile["regionOrderBeforeHighRate"],
+        "highRateGroupName",
+        profile["regionAfterHighRate"],
+        "lowRateGroupName",
+        "homeGroupName",
+    ]
+    rank = {name: i for i, name in enumerate(order)}
+    ordered = sorted(blocks, key=lambda kv: rank.get(kv[0], len(order)))
+    rebuilt = "\n".join(chunk for _, chunk in ordered)
+    return text[: m.start(2)] + rebuilt + text[m.end(2) :]
+
+
 def replace_region_order(text: str, profile: dict) -> str:
+    reordered = _reorder_node_group_array(text, profile)
+    if reordered is not None:
+        return reordered
+
     before_list = _format_js_array(profile["regionOrderBeforeHighRate"])
     after_name = profile["regionAfterHighRate"]
 
@@ -123,7 +164,7 @@ def replace_region_order(text: str, profile: dict) -> str:
     for old, new in candidates:
         if old in text:
             return text.replace(old, new, 1)
-    raise RuntimeError("未找到上游地区/倍率策略组聚合变量（allNodeGroupDefinitions / allRegionDefinitions）")
+    raise RuntimeError("未找到上游节点策略组定义（nodeGroupDefinitions / allNodeGroupDefinitions / allRegionDefinitions）")
 
 
 def replace_service_configs(text: str, profile: dict) -> str:
@@ -146,8 +187,8 @@ def replace_service_configs(text: str, profile: dict) -> str:
 
     # 解析并按配置顺序重组 serviceConfigs，过滤掉 removedServices
     start_marker = "const serviceConfigs = [\n  ...baseGroups,\n"
-    end_marker = "  ...regionServiceConfigs,\n];"
-    if start_marker not in text or end_marker not in text:
+    end_marker = next((m for m in ("  ...nodeServiceConfigs,\n];", "  ...regionServiceConfigs,\n];") if m in text), None)
+    if start_marker not in text or end_marker is None:
         raise RuntimeError("未找到 serviceConfigs 起止标记")
     s_idx = text.index(start_marker) + len(start_marker)
     e_idx = text.index(end_marker)
