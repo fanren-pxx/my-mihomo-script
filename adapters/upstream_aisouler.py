@@ -232,8 +232,8 @@ def replace_default_proxy_selection(text: str, profile: dict) -> str:
         return text
 
     text, c1 = re.subn(
-        rf"(    const defaultGroup = \{{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)(\s*icon: `\$\{{iconBaseUrl\}}Proxy\.svg`,)",
-        rf"\1      ...(autoSelectGroupEnabled && {{ 'default-selected': '{target}' }}),\n\2",
+        rf"([ \t]*const defaultGroup = \{{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)([ \t]*)(icon: `\$\{{iconBaseUrl\}}Proxy\.svg`,)",
+        rf"\1\2...(autoSelectGroupEnabled && {{ 'default-selected': '{target}' }}),\n\2\3",
         text,
         count=1,
     )
@@ -241,8 +241,8 @@ def replace_default_proxy_selection(text: str, profile: dict) -> str:
         raise RuntimeError("未找到极简模式 默认代理 锚点")
 
     text, c2 = re.subn(
-        rf"(  functionalGroups\.push\(\{{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)(\s*icon: `\$\{{iconBaseUrl\}}Proxy\.svg`,)",
-        rf"\1    ...(baseGroupNames.includes('{target}') && {{ 'default-selected': '{target}' }}),\n\2",
+        rf"([ \t]*functionalGroups\.push\(\{{\n\s*\.\.\.selectBaseOption,\n\s*name: '默认代理',\n\s*proxies: [^\n]+\n)([ \t]*)(icon: `\$\{{iconBaseUrl\}}Proxy\.svg`,)",
+        rf"\1\2...(baseGroupNames.includes('{target}') && {{ 'default-selected': '{target}' }}),\n\2\3",
         text,
         count=1,
     )
