@@ -167,7 +167,7 @@ const nodeGroupConfigs = [
     name: '日本',
     type: 'region',
     flag: '🇯🇵',
-    regex: /🇯🇵|日本|东京|大阪|京都|(?<![A-Za-z])JPN?(?![A-Za-z])|japan/i,
+    regex: /🇯🇵|日本|东京|大阪|京都|(?<![A-Za-z])JPN?(?![A-Za-z])|japan|港日/i,
     icon: `${iconBaseUrl}Japan.svg`,
   },
   {
@@ -175,21 +175,21 @@ const nodeGroupConfigs = [
     type: 'region',
     flag: '🇺🇸',
     regex:
-      /🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![A-Za-z])USA?(?![A-Za-z])|america|united\s*states/i,
+      /🇺🇸|美国|纽约|洛杉矶|旧金山|芝加哥|休斯顿|迈阿密|西雅图|波士顿|华盛顿|拉斯维加斯|圣何塞|(?<![A-Za-z])USA?(?![A-Za-z])|america|united\s*states|港美/i,
     icon: `${iconBaseUrl}America.svg`,
   },
   {
     name: '新加坡',
     type: 'region',
     flag: '🇸🇬',
-    regex: /🇸🇬|新加坡|狮城|(?<![A-Za-z])SGP?(?![A-Za-z])|singapore/i,
+    regex: /🇸🇬|新加坡|狮城|(?<![A-Za-z])SGP?(?![A-Za-z])|singapore|港新/i,
     icon: `${iconBaseUrl}Singapore.svg`,
   },
   {
     name: '台湾',
     type: 'region',
     flag: '🇹🇼',
-    regex: /🇹🇼|台湾|台北|高雄|(?<![A-Za-z])TWN?(?![A-Za-z])|taiwan/i,
+    regex: /🇹🇼|台湾|台北|高雄|(?<![A-Za-z])TWN?(?![A-Za-z])|taiwan|港台/i,
     icon: `${iconBaseUrl}Taiwan.svg`,
   },
   {
@@ -203,7 +203,7 @@ const nodeGroupConfigs = [
     name: '韩国',
     type: 'region',
     flag: '🇰🇷',
-    regex: /🇰🇷|韩国|南韩|首尔|釜山|(?<![A-Za-z])(?:KR|KOR)(?![A-Za-z])|korea|seoul/i,
+    regex: /🇰🇷|韩国|南韩|首尔|釜山|(?<![A-Za-z])(?:KR|KOR)(?![A-Za-z])|korea|seoul|港韩/i,
     icon: `${iconBaseUrl}Korea.svg`,
   },
   {
