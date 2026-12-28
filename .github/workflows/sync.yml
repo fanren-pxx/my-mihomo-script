@@ -55,10 +55,12 @@ jobs:
         run: rm -rf upstream
 
       - name: Commit updated script if changed
+        id: commit
         run: |
           TARGET="${{ steps.meta.outputs.output_file }}"
           if git diff --quiet "$TARGET" && [ -z "$(git ls-files --others --exclude-standard "$TARGET")" ]; then
             echo "No changes detected."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -66,3 +68,16 @@ jobs:
           git add "$TARGET"
           git commit -m "chore: auto sync & patch mihomoScript.js ($(date -u +%Y-%m-%d))"
           git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Purge jsDelivr CDN cache
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          TARGET: ${{ steps.meta.outputs.output_file }}
+          REPO: ${{ github.repository }}
+        run: |
+          ENCODED="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["TARGET"]))')"
+          PURGE_URL="https://purge.jsdelivr.net/gh/${REPO}@main/${ENCODED}"
+          echo "Purging: ${PURGE_URL}"
+          curl -fsSL --retry 2 --max-time 20 "${PURGE_URL}" || echo "::warning::jsDelivr purge failed, CDN will refresh automatically later."
+
