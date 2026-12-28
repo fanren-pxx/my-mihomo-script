@@ -37,7 +37,6 @@
     "TikTok",
     "Cloudflare",
     "Meta",
-    "Gemini",
     "Grok",
     "Claude",
     "GPT",
@@ -64,23 +63,6 @@
   "splitAi": {
     "targetGroup": "AI",
     "groups": [
-      {
-        "name": "Gemini",
-        "comment": "Google Gemini服务",
-        "defaultSelected": "日本",
-        "icon": "https://fastly.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Gemini.svg",
-        "providers": {
-          "google-gemini": {
-            "kind": "domain",
-            "path": "geosite/google-gemini.mrs",
-            "local": "./ruleset/google-gemini.mrs",
-            "bundle": "geo/geosite/google-gemini.mrs"
-          }
-        },
-        "rules": [
-          "RULE-SET,google-gemini,Gemini"
-        ]
-      },
       {
         "name": "Manus",
         "comment": "Manus AI服务",
