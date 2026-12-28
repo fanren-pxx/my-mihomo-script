@@ -12,6 +12,10 @@
     "屏蔽代理QUIC流量": {
       "value": true,
       "comment": "是否屏蔽非国内目标的 QUIC 流量"
+    },
+    "分流组添加所有节点": {
+      "value": true,
+      "comment": "是否在分流组中添加所有节点"
     }
   },
   "removedServices": [
