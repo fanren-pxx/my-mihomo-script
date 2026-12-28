@@ -7,7 +7,7 @@
 ## Bettbox 直接导入链接（已填好，直接复制）
 
 ```text
-https://cdn.jsdelivr.net/gh/fanren-pxx/my-mihomo-script@main/A佬改bettbox.js
+https://raw.githubusercontent.com/fanren-pxx/my-mihomo-script/main/A佬改bettbox.js
 ```
 
 ## 项目分层结构
