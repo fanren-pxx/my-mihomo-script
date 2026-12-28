@@ -29,7 +29,6 @@ const ruleOptionsEnable = {
   TikTok: true, // TikTok视频平台
   Cloudflare: true, // Cloudflare服务
   Meta: true, // Meta服务
-  Gemini: true, // Google Gemini服务
   Grok: true, // xAI Grok服务
   Claude: true, // Anthropic Claude服务
   GPT: true, // OpenAI GPT服务
@@ -504,21 +503,6 @@ const functionalGroupConfigs = [
     icon: `${iconBaseUrl}Meta.svg`,
     rules: ['RULE-SET,meta,Meta'],
     ipRules: ['RULE-SET,facebook_ip,Meta'],
-  },
-  {
-    name: 'Gemini',
-    baseOption: selectBaseOption,
-    defaultSelected: '日本',
-    providers: {
-      'google-gemini': {
-        ...domainRuleProviderBase,
-        url: `${ruleSetBaseUrl}geosite/google-gemini.mrs`,
-        path: './ruleset/google-gemini.mrs',
-        'path-in-bundle': 'geo/geosite/google-gemini.mrs',
-      },
-    },
-    icon: 'https://fastly.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Gemini.svg',
-    rules: ['RULE-SET,google-gemini,Gemini'],
   },
   {
     name: 'Grok',
