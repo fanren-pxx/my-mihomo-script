@@ -63,12 +63,16 @@ if (profile.defaultProxySelected) {
   );
 }
 
+// 验证分流策略组顺序严格匹配 profile.desiredServiceOrder
+const actualServiceOrder = out['proxy-groups'].map((g) => g.name).filter((n) => profile.desiredServiceOrder.includes(n));
+assert.strictEqual(JSON.stringify(actualServiceOrder), JSON.stringify(profile.desiredServiceOrder), `策略组顺序不匹配: ${actualServiceOrder}`);
+
 // 验证基础组默认地区与拆分 AI 组
 for (const [name, expected] of Object.entries(profile.defaultSelected)) {
   assert.strictEqual(groups[name]['default-selected'], expected, `${name} default-selected mismatch`);
 }
-for (const grp of profile.splitAi.groups) {
-  assert(pgNames.has(grp.name), `Missing split AI group ${grp.name}`);
+for (const grp of [...profile.splitAi.groups, ...(profile.extraServices || [])]) {
+  assert(pgNames.has(grp.name), `Missing custom group ${grp.name}`);
   assert.strictEqual(groups[grp.name]['default-selected'], grp.defaultSelected, `${grp.name} default-selected mismatch`);
   for (const mustHave of ['默认代理', '手动选择', '自动选择', '香港', '日本', '美国', '新加坡', '台湾', '韩国']) {
     assert(groups[grp.name].proxies.includes(mustHave), `${grp.name} 缺少同款选项: ${mustHave}`);

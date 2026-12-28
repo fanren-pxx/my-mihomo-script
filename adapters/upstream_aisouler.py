@@ -77,6 +77,8 @@ def replace_rule_options(text: str, profile: dict) -> str:
             comments[cm.group(1)] = cm.group(2).strip()
     for grp in profile["splitAi"]["groups"]:
         comments[grp["name"]] = grp.get("comment", grp["name"])
+    for grp in profile.get("extraServices", []):
+        comments[grp["name"]] = grp.get("comment", grp["name"])
 
     lines = []
     for name in profile["desiredServiceOrder"]:
@@ -95,7 +97,7 @@ def replace_rule_options(text: str, profile: dict) -> str:
 
 
 def _reorder_node_group_array(text: str, profile: dict) -> str | None:
-    m = re.search(r"(const nodeGroupDefinitions = \[\n)(.*?)(\n\];)", text, re.S)
+    m = re.search(r"(const (?:nodeGroupConfigs|nodeGroupDefinitions) = \[\n)(.*?)(\n\];)", text, re.S)
     if not m:
         return None
     body = m.group(2)
@@ -186,14 +188,21 @@ def replace_service_configs(text: str, profile: dict) -> str:
         raise RuntimeError(f"未找到待拆分的上游策略组: {target}")
 
     # 解析并按配置顺序重组 serviceConfigs，过滤掉 removedServices
-    start_marker = "const serviceConfigs = [\n  ...baseGroups,\n"
-    end_marker = next((m for m in ("  ...nodeServiceConfigs,\n];", "  ...regionServiceConfigs,\n];") if m in text), None)
-    if start_marker not in text or end_marker is None:
-        raise RuntimeError("未找到 serviceConfigs 起止标记")
-    s_idx = text.index(start_marker) + len(start_marker)
-    e_idx = text.index(end_marker)
+    if "const functionalGroupConfigs = [\n" in text:
+        start_marker = "const functionalGroupConfigs = [\n"
+        s_idx = text.index(start_marker) + len(start_marker)
+        e_idx = text.index("];\n", s_idx)
+    else:
+        start_marker = "const serviceConfigs = [\n  ...baseGroups,\n"
+        end_marker = next((m for m in ("  ...nodeServiceConfigs,\n];", "  ...regionServiceConfigs,\n];") if m in text), None)
+        if start_marker not in text or end_marker is None:
+            raise RuntimeError("未找到 serviceConfigs 起止标记")
+        s_idx = text.index(start_marker) + len(start_marker)
+        e_idx = text.index(end_marker)
 
     blocks = parse_service_blocks(text[s_idx:e_idx])
+    for extra in profile.get("extraServices", []):
+        blocks[extra["name"]] = _format_service_block(extra)
     desired = profile["desiredServiceOrder"]
     removed = set(profile["removedServices"])
     for name in desired:

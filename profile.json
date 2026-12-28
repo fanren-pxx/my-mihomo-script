@@ -35,6 +35,7 @@
     "Telegram",
     "GitHub",
     "TikTok",
+    "Cloudflare",
     "Meta",
     "Gemini",
     "Grok",
@@ -173,5 +174,33 @@
       "https://doh.pub/dns-query#DIRECT"
     ]
   },
-  "defaultProxySelected": "自动选择"
+  "defaultProxySelected": "自动选择",
+  "extraServices": [
+    {
+      "name": "Cloudflare",
+      "comment": "Cloudflare服务",
+      "defaultSelected": "默认代理",
+      "icon": "https://fastly.jsdelivr.net/gh/appshubcc/Qure_Style_SVG@main/icon/svg/common/Cloudflare.svg",
+      "providers": {
+        "cloudflare": {
+          "kind": "domain",
+          "path": "geosite/cloudflare.mrs",
+          "local": "./ruleset/cloudflare.mrs",
+          "bundle": "geo/geosite/cloudflare.mrs"
+        },
+        "cloudflare_ip": {
+          "kind": "ipcidr",
+          "path": "geoip/cloudflare.mrs",
+          "local": "./ruleset/cloudflare_ip.mrs",
+          "bundle": "geo/geoip/cloudflare.mrs"
+        }
+      },
+      "rules": [
+        "RULE-SET,cloudflare,Cloudflare"
+      ],
+      "ipRules": [
+        "RULE-SET,cloudflare_ip,Cloudflare"
+      ]
+    }
+  ]
 }
