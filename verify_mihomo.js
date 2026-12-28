@@ -94,19 +94,22 @@ if (profile.regionRegexAppend) {
   const aliasProxies = [];
   for (const [region, aliases] of Object.entries(profile.regionRegexAppend)) {
     for (const alias of aliases) {
-      aliasProxies.push({ name: `${alias} 专线 01`, type: 'ss', server: 'relay.example.net', port: 443, __expected: region });
+      aliasProxies.push({ name: `[ prprCloud ] - 🇭🇰 ${alias} Astound 09K`, type: 'vmess', server: 'relay.example.net', port: 443, __expected: region, __alias: alias });
     }
   }
   const aliasOut = main({
-    proxies: aliasProxies.map(({ __expected, ...p }) => p),
+    proxies: aliasProxies.map(({ __expected, __alias, ...p }) => p),
     dns: { nameserver: ['https://1.1.1.1/dns-query'] },
   });
   const aliasGroups = Object.fromEntries(aliasOut['proxy-groups'].map((g) => [g.name, g]));
   for (const p of aliasProxies) {
     assert(aliasGroups[p.__expected], `Missing target region group ${p.__expected} for ${p.name}`);
-    assert(aliasGroups[p.__expected].proxies.some((n) => n.includes(p.name)), `${p.name} should be in ${p.__expected}`);
+    assert(aliasGroups[p.__expected].proxies.some((n) => n.includes(p.__alias)), `${p.name} should be in ${p.__expected}`);
+    if (aliasGroups['香港']) {
+      assert(!aliasGroups['香港'].proxies.some((n) => n.includes(p.__alias)), `${p.name} should NOT be in 香港`);
+    }
     if (aliasGroups['其他节点']) {
-      assert(!aliasGroups['其他节点'].proxies.some((n) => n.includes(p.name)), `${p.name} should not fall into 其他节点`);
+      assert(!aliasGroups['其他节点'].proxies.some((n) => n.includes(p.__alias)), `${p.name} should not fall into 其他节点`);
     }
   }
 }

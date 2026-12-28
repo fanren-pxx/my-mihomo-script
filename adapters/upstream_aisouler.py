@@ -281,4 +281,27 @@ def replace_region_aliases(text: str, profile: dict) -> str:
         if f"|{extra}" in body:
             continue
         text = text[: m.start(2)] + body + "|" + extra + text[m.end(2) :]
+
+    excl_map = profile.get("regionRelayExclude") or {}
+    if excl_map:
+        lines = []
+        for excl_region, aliases in excl_map.items():
+            if not aliases:
+                continue
+            pat_str = "|".join(re.escape(a) for a in aliases)
+            lines.append(
+                f"  if (/{pat_str}/.test(proxyName)) {{\n"
+                f"    matchedNodeGroups = matchedNodeGroups.filter((nodeGroup) => nodeGroup.name !== '{excl_region}');\n"
+                f"  }}"
+            )
+        if lines:
+            inject = "\n".join(lines) + "\n"
+            text, cnt = re.subn(
+                r"(  )const (matchedNodeGroups = nodeGroupConfigs\.filter\(\(nodeGroup\) => nodeGroup\.regex\.test\(proxyName\)\);\n)",
+                rf"\1let \2{inject}",
+                text,
+                count=1,
+            )
+            if cnt != 1:
+                raise RuntimeError("未找到 getMatchedNodeGroups 匹配锚点")
     return text
