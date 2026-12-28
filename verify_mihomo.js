@@ -79,6 +79,38 @@ for (const grp of [...profile.splitAi.groups, ...(profile.extraServices || [])])
   }
 }
 
+// 验证 priority: true 的分流组规则排在 Google 规则之前
+const googleRuleIdx = out.rules.findIndex((r) => r === 'RULE-SET,google,Google');
+for (const grp of [...profile.splitAi.groups, ...(profile.extraServices || [])]) {
+  if (!grp.priority) continue;
+  for (const r of grp.rules || []) {
+    const idx = out.rules.indexOf(r);
+    assert(idx !== -1 && (googleRuleIdx === -1 || idx < googleRuleIdx), `Priority rule must precede Google: ${r}`);
+  }
+}
+
+// 验证中转简称别名归类（如 港美 -> 美国）
+if (profile.regionRegexAppend) {
+  const aliasProxies = [];
+  for (const [region, aliases] of Object.entries(profile.regionRegexAppend)) {
+    for (const alias of aliases) {
+      aliasProxies.push({ name: `${alias} 专线 01`, type: 'ss', server: 'relay.example.net', port: 443, __expected: region });
+    }
+  }
+  const aliasOut = main({
+    proxies: aliasProxies.map(({ __expected, ...p }) => p),
+    dns: { nameserver: ['https://1.1.1.1/dns-query'] },
+  });
+  const aliasGroups = Object.fromEntries(aliasOut['proxy-groups'].map((g) => [g.name, g]));
+  for (const p of aliasProxies) {
+    assert(aliasGroups[p.__expected], `Missing target region group ${p.__expected} for ${p.name}`);
+    assert(aliasGroups[p.__expected].proxies.some((n) => n.includes(p.name)), `${p.name} should be in ${p.__expected}`);
+    if (aliasGroups['其他节点']) {
+      assert(!aliasGroups['其他节点'].proxies.some((n) => n.includes(p.name)), `${p.name} should not fall into 其他节点`);
+    }
+  }
+}
+
 // 验证 DNS 与 QUIC
 assert.strictEqual(JSON.stringify(out.dns['nameserver']), JSON.stringify(profile.dnsOverrides.foreign));
 assert.strictEqual(JSON.stringify(out.dns['default-nameserver']), JSON.stringify(profile.dnsOverrides.default));

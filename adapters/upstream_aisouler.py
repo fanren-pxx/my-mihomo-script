@@ -28,10 +28,12 @@ def _format_service_block(svc: dict) -> str:
     icon_line = svc["iconExpr"] if "iconExpr" in svc else repr(svc["icon"])
     rules_line = _format_js_array(svc["rules"])
     ip_line = f"\n    ipRules: {_format_js_array(svc['ipRules'])}," if svc.get("ipRules") else ""
+    priority_line = "    priority: true,\n" if svc.get("priority") else ""
     return (
         f"  {{\n"
         f"    name: '{svc['name']}',\n"
         f"    baseOption: selectBaseOption,\n"
+        f"{priority_line}"
         f"    defaultSelected: '{svc['defaultSelected']}',\n"
         f"    providers: {{\n"
         f"{providers_str}\n"
@@ -258,4 +260,25 @@ def replace_default_proxy_selection(text: str, profile: dict) -> str:
     if c2 != 1:
         raise RuntimeError("未找到标准模式 默认代理 锚点")
 
+    return text
+
+def replace_region_aliases(text: str, profile: dict) -> str:
+    alias_map = profile.get("regionRegexAppend") or {}
+    if not alias_map:
+        return text
+    for region_name, aliases in alias_map.items():
+        if not aliases:
+            continue
+        extra = "|".join(re.escape(a) for a in aliases)
+        pat = re.compile(
+            rf"(name:\s*'{re.escape(region_name)}',\s*\n(?:[^}}]*?\n)?\s*regex:\s*\n?\s*/)(.*?)(/i,)",
+            re.S,
+        )
+        m = pat.search(text)
+        if not m:
+            raise RuntimeError(f"未找到地区策略组 {region_name} 的 regex 定义")
+        body = m.group(2)
+        if f"|{extra}" in body:
+            continue
+        text = text[: m.start(2)] + body + "|" + extra + text[m.end(2) :]
     return text

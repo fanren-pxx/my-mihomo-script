@@ -25,6 +25,7 @@ def main() -> None:
     src = upstream_path.read_text(encoding="utf-8")
     src = adapter.replace_rule_options(src, profile)
     src = adapter.replace_region_order(src, profile)
+    src = adapter.replace_region_aliases(src, profile)
     src = adapter.replace_service_configs(src, profile)
     src = adapter.replace_default_proxy_selection(src, profile)
     src = adapter.replace_dns_overrides(src, profile)
