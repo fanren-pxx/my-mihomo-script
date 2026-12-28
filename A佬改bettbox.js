@@ -731,7 +731,10 @@ function getMatchedNodeGroups(proxyName) {
     return nodeGroupMatchCache.get(proxyName);
   }
 
-  const matchedNodeGroups = nodeGroupConfigs.filter((nodeGroup) => nodeGroup.regex.test(proxyName));
+  let matchedNodeGroups = nodeGroupConfigs.filter((nodeGroup) => nodeGroup.regex.test(proxyName));
+  if (/港美|港新|港日|港台|港韩/.test(proxyName)) {
+    matchedNodeGroups = matchedNodeGroups.filter((nodeGroup) => nodeGroup.name !== '香港');
+  }
   nodeGroupMatchCache.set(proxyName, matchedNodeGroups);
 
   return matchedNodeGroups;
