@@ -291,13 +291,13 @@ def replace_region_aliases(text: str, profile: dict) -> str:
             pat_str = "|".join(re.escape(a) for a in aliases)
             lines.append(
                 f"  if (/{pat_str}/.test(proxyName)) {{\n"
-                f"    matchedNodeGroups = matchedNodeGroups.filter((nodeGroup) => nodeGroup.name !== '{excl_region}');\n"
+                f"    matchedNodeGroups = matchedNodeGroups.filter((item) => item.name !== '{excl_region}');\n"
                 f"  }}"
             )
         if lines:
             inject = "\n".join(lines) + "\n"
             text, cnt = re.subn(
-                r"(  )const (matchedNodeGroups = nodeGroupConfigs\.filter\(\(nodeGroup\) => nodeGroup\.regex\.test\(proxyName\)\);\n)",
+                r"(  )const (matchedNodeGroups = nodeGroupConfigs\.filter\(\(\w+\) => \w+\.regex\.test\(proxyName\)\);\n)",
                 rf"\1let \2{inject}",
                 text,
                 count=1,
