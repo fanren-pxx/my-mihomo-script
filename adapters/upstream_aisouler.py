@@ -48,19 +48,33 @@ def parse_service_blocks(services_body: str) -> dict[str, str]:
     blocks = {}
     pos = 0
     while pos < len(services_body):
-        m = re.search(r"^  \{\n", services_body[pos:], re.M)
+        m = re.search(r"^  (?:createFunctionalGroupConfig\('([^']+)',\s*\{|\{\n)", services_body[pos:], re.M)
         if not m:
             break
         b_start = pos + m.start()
-        m_end = re.search(r"^  \},(?:\n|$)", services_body[b_start:], re.M)
-        if not m_end:
-            raise RuntimeError("上游 serviceConfigs 对象块未正确闭合")
-        b_end = b_start + m_end.end()
-        chunk = services_body[b_start:b_end]
-        nm = re.search(r"name:\s*'([^']+)'", chunk)
-        if not nm:
-            raise RuntimeError("上游 serviceConfigs 对象块缺少 name 字段")
-        blocks[nm.group(1)] = chunk
+        factory_name = m.group(1)
+        if factory_name is not None:
+            # Find matching closing `}),` on same line or indented line
+            if services_body[b_start + m.end() - m.start():].splitlines()[0].rstrip().endswith("}),"):
+                nl = services_body.find("\n", b_start)
+                b_end = len(services_body) if nl == -1 else nl + 1
+            else:
+                m_end = re.search(r"^  \}\),(?:\n|$)", services_body[b_start:], re.M)
+                if not m_end:
+                    raise RuntimeError(f"上游 functionalGroupConfigs 工厂调用未正确闭合: {factory_name}")
+                b_end = b_start + m_end.end()
+            chunk = services_body[b_start:b_end]
+            blocks[factory_name] = chunk
+        else:
+            m_end = re.search(r"^  \},(?:\n|$)", services_body[b_start:], re.M)
+            if not m_end:
+                raise RuntimeError("上游 serviceConfigs 对象块未正确闭合")
+            b_end = b_start + m_end.end()
+            chunk = services_body[b_start:b_end]
+            nm = re.search(r"name:\s*'([^']+)'", chunk)
+            if not nm:
+                raise RuntimeError("上游 serviceConfigs 对象块缺少 name 字段")
+            blocks[nm.group(1)] = chunk
         pos = b_end
     return blocks
 
@@ -172,20 +186,47 @@ def replace_region_order(text: str, profile: dict) -> str:
 
 
 def replace_service_configs(text: str, profile: dict) -> str:
-    # 先处理默认选中地区
+    # 先处理默认选中地区（兼容原生对象块与 createFunctionalGroupConfig 工厂调用）
     for svc_name, default_target in profile["defaultSelected"].items():
-        pat = re.compile(
+        obj_pat = re.compile(
             rf"(  \{{\n    name: '{re.escape(svc_name)}',\n    baseOption: selectBaseOption,\n)(    providers: \{{)"
         )
-        text, cnt = pat.subn(rf"\1    defaultSelected: '{default_target}',\n\2", text, count=1)
-        if cnt != 1:
+        text, cnt = obj_pat.subn(rf"\1    defaultSelected: '{default_target}',\n\2", text, count=1)
+        if cnt == 1:
+            continue
+        fac_pat = re.compile(
+            rf"(  createFunctionalGroupConfig\('{re.escape(svc_name)}',\s*\{{)(.*?)(\s*\}}\),(?:\n|$))",
+            re.S,
+        )
+        fm = fac_pat.search(text)
+        if not fm:
             raise RuntimeError(f"未找到策略组 {svc_name} 以注入 defaultSelected")
+        opts = fm.group(2)
+        if re.search(r"defaultSelected\s*:", opts):
+            opts = re.sub(r"defaultSelected\s*:\s*(?:'[^']*'|\[[^\]]*\])", f"defaultSelected: '{default_target}'", opts, count=1)
+        else:
+            sep = ", " if "\n" not in opts else "\n    "
+            stripped = opts.rstrip()
+            if stripped.endswith(","):
+                opts = f"{stripped}{sep}defaultSelected: '{default_target}',"
+            else:
+                opts = f"{stripped}, defaultSelected: '{default_target}'" if "\n" not in opts else f"{stripped},\n    defaultSelected: '{default_target}',"
+        text = text[: fm.start(2)] + opts + text[fm.end(2) :]
 
-    # 替换目标组（AI）为拆分后的多个组
+    # 替换目标组（AI）为拆分后的多个组（兼容原生对象块与 createFunctionalGroupConfig 工厂调用）
     target = profile["splitAi"]["targetGroup"]
     split_blocks = "".join(_format_service_block(g) for g in profile["splitAi"]["groups"])
     ai_pat = re.compile(rf"  \{{\n    name: '{re.escape(target)}',\n.*?  \}},\n", re.S)
     text, cnt = ai_pat.subn(split_blocks, text, count=1)
+    if cnt != 1:
+        ai_fac_pat = re.compile(
+            rf"  createFunctionalGroupConfig\('{re.escape(target)}',\s*\{{.*?\n  \}}\),\n",
+            re.S,
+        )
+        text, cnt = ai_fac_pat.subn(split_blocks, text, count=1)
+        if cnt != 1:
+            ai_fac_1l = re.compile(rf"  createFunctionalGroupConfig\('{re.escape(target)}',\s*\{{[^\n]*\}}\),\n")
+            text, cnt = ai_fac_1l.subn(split_blocks, text, count=1)
     if cnt != 1:
         raise RuntimeError(f"未找到待拆分的上游策略组: {target}")
 
